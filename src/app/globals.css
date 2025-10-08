@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  @apply bg-light-background text-slate-900 antialiased transition-colors duration-300;
+}
+
+dark body {
+  @apply bg-dark-background text-white;
+}
+
+html.dark body {
+  background-color: theme('colors.dark.background');
+  color: theme('colors.white');
+}
+
+a {
+  @apply text-light-accent hover:text-light-accentMuted dark:text-dark-accent dark:hover:text-dark-accentMuted;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  @apply outline-none ring-2 ring-offset-2 ring-light-accent dark:ring-dark-accent ring-offset-light-background dark:ring-offset-dark-background;
+}
+
+.sidebar-expanded .sidebar-item {
+  @apply font-semibold;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(79, 154, 255, 0.4);
+  border-radius: 20px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background-color: rgba(46, 204, 113, 0.5);
+}
