@@ -1,0 +1,152 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  OPERATOR
+  EDITOR
+  ADMIN
+  PENDING
+}
+
+enum ContentStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(PENDING)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  articles     Article[] @relation("ArticleAuthor")
+  editedArticles Article[] @relation("ArticleEditor")
+  scripts      Script[] @relation("ScriptAuthor")
+  editedScripts Script[] @relation("ScriptEditor")
+  auditLogs    AuditLog[]
+}
+
+model Section {
+  id        String    @id @default(cuid())
+  parentId  String?
+  parent    Section?  @relation("SectionHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Section[] @relation("SectionHierarchy")
+  title     String
+  slug      String    @unique
+  order     Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  articles  Article[]
+}
+
+model Article {
+  id           String        @id @default(cuid())
+  sectionId    String?
+  section      Section?      @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  title        String
+  slug         String        @unique
+  content      String        @db.Text
+  status       ContentStatus @default(DRAFT)
+  tags         String[]      @default([])
+  authorId     String
+  author       User          @relation("ArticleAuthor", fields: [authorId], references: [id])
+  lastEditorId String?
+  lastEditor   User?         @relation("ArticleEditor", fields: [lastEditorId], references: [id])
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  publishedAt  DateTime?
+  versions     ArticleVersion[]
+  searchVector SearchVector?
+}
+
+model Script {
+  id           String        @id @default(cuid())
+  title        String
+  slug         String        @unique
+  steps        Json
+  status       ContentStatus @default(DRAFT)
+  tags         String[]      @default([])
+  authorId     String
+  author       User          @relation("ScriptAuthor", fields: [authorId], references: [id])
+  lastEditorId String?
+  lastEditor   User?         @relation("ScriptEditor", fields: [lastEditorId], references: [id])
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  publishedAt  DateTime?
+  versions     ScriptVersion[]
+  searchVector SearchVector?
+}
+
+model Template {
+  id        String   @id @default(cuid())
+  title     String
+  slug      String   @unique
+  body      String   @db.Text
+  tags      String[] @default([])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  searchVector SearchVector?
+}
+
+model ArticleVersion {
+  id        String   @id @default(cuid())
+  articleId String
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  content   String   @db.Text
+  tags      String[] @default([])
+  editorId  String
+  editor    User     @relation(fields: [editorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model ScriptVersion {
+  id       String   @id @default(cuid())
+  scriptId String
+  script   Script   @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  steps    Json
+  editorId String
+  editor   User     @relation(fields: [editorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action     String
+  entityType String
+  entityId   String
+  diff       Json
+  createdAt  DateTime @default(now())
+}
+
+model SearchVector {
+  id          String   @id @default(cuid())
+  articleId   String?  @unique
+  article     Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  scriptId    String?  @unique
+  script      Script?  @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  templateId  String?  @unique
+  template    Template? @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  type        String
+  tsv         Unsupported("tsvector")
+  @@index([tsv], type: Gin)
+}
+
+model SearchSuggestion {
+  id        String   @id @default(cuid())
+  phrase    String   @unique
+  hits      Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
